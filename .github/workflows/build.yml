@@ -1,4 +1,3 @@
-
 name: Build KABO APK
 
 on:
@@ -34,8 +33,19 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Align Java compilation target
+        run: |
+          cat > "$RUNNER_TEMP/kabo-java-target.gradle" <<'EOF'
+          allprojects {
+              tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+                  sourceCompatibility = '17'
+                  targetCompatibility = '17'
+              }
+          }
+          EOF
+
       - name: Build APK
-        run: gradle -p "$PROJECT_DIR" assembleDebug
+        run: gradle -I "$RUNNER_TEMP/kabo-java-target.gradle" -p "$PROJECT_DIR" assembleDebug
 
       - name: Save APK
         uses: actions/upload-artifact@v4
