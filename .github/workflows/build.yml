@@ -35,17 +35,22 @@ jobs:
 
       - name: Align Java compilation target
         run: |
-          cat > "$RUNNER_TEMP/kabo-java-target.gradle" <<'EOF'
+          cat > "$RUNNER_TEMP/kabo-jvm-target.gradle" <<'EOF'
           allprojects {
-              tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
-                  sourceCompatibility = '17'
-                  targetCompatibility = '17'
+              tasks.configureEach { task ->
+                  if (task instanceof org.gradle.api.tasks.compile.JavaCompile) {
+                      task.sourceCompatibility = '1.8'
+                      task.targetCompatibility = '1.8'
+                  }
+                  if (task.class.name.contains('KotlinCompile')) {
+                      task.kotlinOptions.jvmTarget = '1.8'
+                  }
               }
           }
           EOF
 
       - name: Build APK
-        run: gradle -I "$RUNNER_TEMP/kabo-java-target.gradle" -p "$PROJECT_DIR" assembleDebug
+        run: gradle -I "$RUNNER_TEMP/kabo-jvm-target.gradle" -p "$PROJECT_DIR" assembleDebug
 
       - name: Save APK
         uses: actions/upload-artifact@v4
